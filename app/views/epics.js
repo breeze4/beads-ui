@@ -108,6 +108,9 @@ export function createEpicsView(
             <span class="muted mono"
               >${g.closed_children}/${g.total_children}</span
             >
+            ${g.epic?.eligible_for_close
+              ? html`<span class="badge badge--eligible">closeable</span>`
+              : null}
           </span>
         </div>
         ${is_open
@@ -118,8 +121,8 @@ export function createEpicsView(
                   ? html`<div class="muted">No issues found</div>`
                   : html`<table class="table">
                       <colgroup>
-                        <col style="width: 100px" />
-                        <col style="width: 120px" />
+                        <col class="col-id" />
+                        <col style="width: 80px" />
                         <col />
                         <col style="width: 120px" />
                         <col style="width: 160px" />
