@@ -1,0 +1,45 @@
+{
+  "formula": "patrol",
+  "description": "Health check patrol: lint issues, find stale work, check dependencies",
+  "phase": "vapor",
+  "variables": {},
+  "steps": [
+    {
+      "id": "lint",
+      "title": "Lint open issues",
+      "description": "Run bd lint to check for missing template sections",
+      "type": "chore",
+      "priority": 3
+    },
+    {
+      "id": "stale",
+      "title": "Check for stale issues",
+      "description": "Identify issues not updated recently",
+      "type": "chore",
+      "priority": 3
+    },
+    {
+      "id": "orphans",
+      "title": "Find orphaned issues",
+      "description": "Check for issues referenced in commits but still open",
+      "type": "chore",
+      "priority": 3
+    },
+    {
+      "id": "duplicates",
+      "title": "Scan for duplicates",
+      "description": "Find semantically similar issues that may be duplicates",
+      "type": "chore",
+      "priority": 4,
+      "depends_on": ["lint"]
+    },
+    {
+      "id": "report",
+      "title": "Generate health report",
+      "description": "Summarize findings from lint, stale, orphans, and duplicate checks",
+      "type": "task",
+      "priority": 3,
+      "depends_on": ["lint", "stale", "orphans", "duplicates"]
+    }
+  ]
+}

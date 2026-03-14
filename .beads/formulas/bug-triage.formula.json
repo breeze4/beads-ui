@@ -1,0 +1,42 @@
+{
+  "formula": "bug-triage",
+  "description": "Bug investigation and fix workflow with reproduction, root cause analysis, and verification",
+  "phase": "liquid",
+  "variables": {
+    "bug": { "description": "Bug description", "required": true },
+    "severity": { "description": "Bug severity (P0-P4)", "default": "P2" }
+  },
+  "steps": [
+    {
+      "id": "reproduce",
+      "title": "Reproduce: {{bug}}",
+      "description": "Create reliable reproduction steps for: {{bug}}",
+      "type": "task",
+      "priority": 1
+    },
+    {
+      "id": "root-cause",
+      "title": "Root cause analysis: {{bug}}",
+      "description": "Identify the root cause. Severity: {{severity}}",
+      "type": "task",
+      "priority": 1,
+      "depends_on": ["reproduce"]
+    },
+    {
+      "id": "fix",
+      "title": "Fix: {{bug}}",
+      "description": "Implement fix for root cause of {{bug}}",
+      "type": "bug",
+      "priority": 1,
+      "depends_on": ["root-cause"]
+    },
+    {
+      "id": "verify",
+      "title": "Verify fix: {{bug}}",
+      "description": "Confirm fix resolves the original issue and add regression test",
+      "type": "task",
+      "priority": 1,
+      "depends_on": ["fix"]
+    }
+  ]
+}

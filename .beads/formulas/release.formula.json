@@ -1,0 +1,50 @@
+{
+  "formula": "release",
+  "description": "Release workflow: changelog, version bump, build, publish, announce",
+  "phase": "vapor",
+  "variables": {
+    "version": { "description": "Release version (e.g. 1.2.0)", "required": true }
+  },
+  "steps": [
+    {
+      "id": "changelog",
+      "title": "Generate changelog for v{{version}}",
+      "description": "Compile changelog entries since last release",
+      "type": "task",
+      "priority": 2
+    },
+    {
+      "id": "bump",
+      "title": "Version bump to {{version}}",
+      "description": "Update version numbers in package.json, constants, etc.",
+      "type": "task",
+      "priority": 2,
+      "depends_on": ["changelog"]
+    },
+    {
+      "id": "build",
+      "title": "Build release artifacts v{{version}}",
+      "description": "Run production build and verify artifacts",
+      "type": "task",
+      "priority": 2,
+      "depends_on": ["bump"]
+    },
+    {
+      "id": "publish",
+      "title": "Publish v{{version}}",
+      "description": "Publish to package registry and create git tag",
+      "type": "task",
+      "priority": 1,
+      "depends_on": ["build"],
+      "gate": { "type": "human" }
+    },
+    {
+      "id": "announce",
+      "title": "Announce release v{{version}}",
+      "description": "Post release notes and notify stakeholders",
+      "type": "chore",
+      "priority": 3,
+      "depends_on": ["publish"]
+    }
+  ]
+}

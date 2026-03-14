@@ -1,0 +1,51 @@
+{
+  "formula": "feature",
+  "description": "Standard feature implementation workflow with design, implementation, testing, and review",
+  "phase": "liquid",
+  "variables": {
+    "name": { "description": "Feature name (short identifier)", "required": true },
+    "scope": { "description": "Brief scope description", "default": "TBD" }
+  },
+  "steps": [
+    {
+      "id": "design",
+      "title": "Design: {{name}}",
+      "description": "Create technical design for {{name}}. Scope: {{scope}}",
+      "type": "task",
+      "priority": 2
+    },
+    {
+      "id": "implement",
+      "title": "Implement: {{name}}",
+      "description": "Build the core implementation for {{name}}",
+      "type": "feature",
+      "priority": 2,
+      "depends_on": ["design"]
+    },
+    {
+      "id": "tests",
+      "title": "Write tests: {{name}}",
+      "description": "Unit and integration tests for {{name}}",
+      "type": "task",
+      "priority": 2,
+      "depends_on": ["implement"]
+    },
+    {
+      "id": "review",
+      "title": "Code review: {{name}}",
+      "description": "Review implementation and tests for {{name}}",
+      "type": "task",
+      "priority": 2,
+      "depends_on": ["tests"],
+      "gate": { "type": "human" }
+    },
+    {
+      "id": "ship",
+      "title": "Ship: {{name}}",
+      "description": "Merge and deploy {{name}}",
+      "type": "task",
+      "priority": 2,
+      "depends_on": ["review"]
+    }
+  ]
+}
