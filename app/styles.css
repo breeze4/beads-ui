@@ -515,6 +515,10 @@ button {
     transform 60ms ease;
 }
 /* Inline issue ID renderer: looks like plain text */
+.col-id {
+  width: 1%; /* shrink-to-fit: as narrow as content allows */
+  white-space: nowrap;
+}
 button.id-copy {
   background: transparent;
   color: inherit;
@@ -1173,7 +1177,7 @@ input.inline-edit:focus {
 .table {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed; /* keep column proportions stable while editing */
+  table-layout: auto;
 
   th,
   td {
@@ -2117,4 +2121,220 @@ html[data-theme='dark'] {
 .dep-count:hover,
 .dependent-count:hover {
   color: var(--fg);
+}
+
+/* ── Formulas View ── */
+.formulas-list,
+.molecules-list {
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.formula-card,
+.mol-card {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.formula-header,
+.mol-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+  user-select: none;
+}
+.formula-header:hover,
+.mol-header:hover {
+  background: var(--panel-bg);
+}
+
+.formula-name {
+  font-weight: 600;
+  min-width: 120px;
+}
+
+.formula-meta {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.formula-desc {
+  color: var(--muted);
+  flex: 1;
+  min-width: 0;
+}
+
+.formula-detail,
+.mol-detail {
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border-top: 1px solid var(--border);
+  background: var(--panel-bg);
+}
+
+.formula-detail__meta {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+
+.formula-detail__vars {
+  margin-bottom: var(--space-2);
+}
+
+.formula-var {
+  padding: 2px 0 2px var(--space-3);
+  font-size: 0.9em;
+}
+
+.formula-detail__steps {
+  margin-top: var(--space-2);
+}
+
+/* ── Step DAG ── */
+.step-dag {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--space-1);
+}
+
+.step-node {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px var(--space-2);
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+.step-id {
+  min-width: 100px;
+  font-size: 0.85em;
+}
+
+.step-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.step-deps {
+  font-size: 0.8em;
+  flex-shrink: 0;
+}
+
+.clickable {
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+}
+.clickable:hover {
+  text-decoration-style: solid;
+}
+
+/* ── Step status colors ── */
+.step-node--done { background: color-mix(in srgb, var(--bg) 80%, #22c55e); }
+.step-node--current { background: color-mix(in srgb, var(--bg) 80%, #3b82f6); }
+.step-node--ready { background: color-mix(in srgb, var(--bg) 80%, #eab308); }
+.step-node--blocked { background: color-mix(in srgb, var(--bg) 85%, #ef4444); }
+.step-node--pending { background: var(--bg); }
+.step-node--gate { background: color-mix(in srgb, var(--bg) 80%, #a855f7); }
+
+.step-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.step-node--done .step-status-dot { background: #22c55e; }
+.step-node--current .step-status-dot { background: #3b82f6; }
+.step-node--ready .step-status-dot { background: #eab308; }
+.step-node--blocked .step-status-dot { background: #ef4444; }
+.step-node--pending .step-status-dot { background: #9ca3af; }
+.step-node--gate .step-status-dot { background: #a855f7; }
+
+/* ── Step status badges ── */
+.badge--step-done { background: color-mix(in srgb, var(--bg) 70%, #22c55e); color: #166534; }
+.badge--step-current { background: color-mix(in srgb, var(--bg) 70%, #3b82f6); color: #1e40af; }
+.badge--step-ready { background: color-mix(in srgb, var(--bg) 70%, #eab308); color: #854d0e; }
+.badge--step-blocked { background: color-mix(in srgb, var(--bg) 70%, #ef4444); color: #991b1b; }
+.badge--step-pending { background: var(--badge-bg-neutral); color: var(--badge-fg-neutral); }
+.badge--step-gate { background: color-mix(in srgb, var(--bg) 70%, #a855f7); color: #6b21a8; }
+
+/* ── Phase badges ── */
+.badge--phase-liquid {
+  background: color-mix(in srgb, var(--bg) 70%, #3b82f6);
+  color: #1e40af;
+}
+.badge--phase-vapor {
+  background: color-mix(in srgb, var(--bg) 70%, #a855f7);
+  color: #6b21a8;
+}
+
+/* ── Gate badges and buttons ── */
+.badge--gate {
+  background: color-mix(in srgb, var(--bg) 70%, #a855f7);
+  color: #6b21a8;
+}
+
+.badge--required {
+  background: color-mix(in srgb, var(--bg) 70%, #ef4444);
+  color: #991b1b;
+  font-size: 0.75em;
+}
+
+.badge--eligible {
+  background: color-mix(in srgb, var(--bg) 70%, #22c55e);
+  color: #166534;
+  font-size: 0.8em;
+}
+
+.btn--sm {
+  padding: 2px 8px;
+  font-size: 0.8em;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  cursor: pointer;
+}
+.btn--sm:hover {
+  background: var(--panel-bg);
+}
+.btn--gate-resolve {
+  border-color: #a855f7;
+  color: #6b21a8;
+}
+.btn--gate-resolve:hover {
+  background: color-mix(in srgb, var(--bg) 85%, #a855f7);
+}
+
+/* ── Molecule-specific ── */
+.mol-title {
+  font-weight: 500;
+}
+.mol-progress {
+  flex-shrink: 0;
+}
+.badge--status-open {
+  background: color-mix(in srgb, var(--bg) 70%, var(--status-open-base));
+  color: color-mix(in srgb, var(--status-open-base) 85%, #000);
+}
+.badge--status-in_progress {
+  background: color-mix(in srgb, var(--bg) 70%, var(--status-in-progress-base));
+  color: color-mix(in srgb, var(--status-in-progress-base) 85%, #000);
+}
+.badge--status-closed {
+  background: color-mix(in srgb, var(--bg) 70%, var(--status-closed-base));
+  color: color-mix(in srgb, var(--status-closed-base) 85%, #000);
 }

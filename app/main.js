@@ -15,8 +15,10 @@ import { createBoardView } from './views/board.js';
 import { createDetailView } from './views/detail.js';
 import { createEpicsView } from './views/epics.js';
 import { createFatalErrorDialog } from './views/fatal-error-dialog.js';
+import { createFormulasView } from './views/formulas.js';
 import { createIssueDialog } from './views/issue-dialog.js';
 import { createListView } from './views/list.js';
+import { createMoleculesView } from './views/molecules.js';
 import { createTopNav } from './views/nav.js';
 import { createNewIssueDialog } from './views/new-issue-dialog.js';
 import { createWorkspacePicker } from './views/workspace-picker.js';
@@ -38,6 +40,8 @@ export function bootstrap(root_element) {
     </section>
     <section id="epics-root" class="route epics" hidden></section>
     <section id="board-root" class="route board" hidden></section>
+    <section id="formulas-root" class="route formulas" hidden></section>
+    <section id="molecules-root" class="route molecules" hidden></section>
     <section id="detail-panel" class="route detail" hidden></section>
   `;
   render(shell, root_element);
@@ -50,12 +54,16 @@ export function bootstrap(root_element) {
   const epics_root = document.getElementById('epics-root');
   /** @type {HTMLElement|null} */
   const board_root = document.getElementById('board-root');
+  /** @type {HTMLElement|null} */
+  const formulas_root = document.getElementById('formulas-root');
+  /** @type {HTMLElement|null} */
+  const molecules_root = document.getElementById('molecules-root');
 
   /** @type {HTMLElement|null} */
   const list_mount = document.getElementById('list-panel');
   /** @type {HTMLElement|null} */
   const detail_mount = document.getElementById('detail-panel');
-  if (list_mount && issues_root && epics_root && board_root && detail_mount) {
+  if (list_mount && issues_root && epics_root && board_root && formulas_root && molecules_root && detail_mount) {
     /** @type {HTMLElement|null} */
     const header_loading = document.getElementById('header-loading');
     const activity = createActivityIndicator(header_loading);
@@ -181,6 +189,14 @@ export function bootstrap(root_element) {
         void unsub_board_blocked().catch(() => {});
         unsub_board_blocked = null;
       }
+      if (unsub_formulas_tab) {
+        void unsub_formulas_tab().catch(() => {});
+        unsub_formulas_tab = null;
+      }
+      if (unsub_molecules_tab) {
+        void unsub_molecules_tab().catch(() => {});
+        unsub_molecules_tab = null;
+      }
       // Clear all subscription stores
       const storeIds = [
         'tab:issues',
@@ -188,7 +204,9 @@ export function bootstrap(root_element) {
         'tab:board:ready',
         'tab:board:in-progress',
         'tab:board:closed',
-        'tab:board:blocked'
+        'tab:board:blocked',
+        'tab:formulas',
+        'tab:molecules'
       ];
       for (const id of storeIds) {
         try {
@@ -389,7 +407,9 @@ export function bootstrap(root_element) {
       if (
         raw_view === 'issues' ||
         raw_view === 'epics' ||
-        raw_view === 'board'
+        raw_view === 'board' ||
+        raw_view === 'formulas' ||
+        raw_view === 'molecules'
       ) {
         last_view = raw_view;
       }
@@ -641,6 +661,18 @@ export function bootstrap(root_element) {
       sub_issue_stores,
       transport
     );
+    const formulas_view = createFormulasView(
+      formulas_root,
+      subscriptions,
+      sub_issue_stores
+    );
+    const molecules_view = createMoleculesView(
+      molecules_root,
+      (id) => router.gotoIssue(id),
+      subscriptions,
+      sub_issue_stores,
+      transport
+    );
     // Preload epics when switching to view
     /**
      * @param {{ selected_id: string | null, view: 'issues'|'epics'|'board', filters: any }} s
@@ -658,6 +690,10 @@ export function bootstrap(root_element) {
     let unsub_board_closed = null;
     /** @type {null | (() => Promise<void>)} */
     let unsub_board_blocked = null;
+    /** @type {null | (() => Promise<void>)} */
+    let unsub_formulas_tab = null;
+    /** @type {null | (() => Promise<void>)} */
+    let unsub_molecules_tab = null;
 
     // Track in-flight subscriptions to prevent duplicates during rapid view switching
     /** @type {Set<string>} */
@@ -915,19 +951,85 @@ export function bootstrap(root_element) {
           }
         }
       }
+
+      // Formulas tab
+      if (s.view === 'formulas') {
+        try {
+          sub_issue_stores.register('tab:formulas', { type: 'formulas' });
+        } catch (err) {
+          log('register formulas store failed: %o', err);
+        }
+        if (!unsub_formulas_tab && !pending_subscriptions.has('tab:formulas')) {
+          pending_subscriptions.add('tab:formulas');
+          void subscriptions
+            .subscribeList('tab:formulas', { type: 'formulas' })
+            .then((unsub) => {
+              unsub_formulas_tab = unsub;
+            })
+            .catch((err) => {
+              log('subscribe formulas failed: %o', err);
+            })
+            .finally(() => {
+              pending_subscriptions.delete('tab:formulas');
+            });
+        }
+      } else if (unsub_formulas_tab) {
+        void unsub_formulas_tab().catch(() => {});
+        unsub_formulas_tab = null;
+        void formulas_view.unload();
+        try {
+          sub_issue_stores.unregister('tab:formulas');
+        } catch (err) {
+          log('unregister formulas failed: %o', err);
+        }
+      }
+
+      // Molecules tab (uses epics subscription, filtered client-side)
+      if (s.view === 'molecules') {
+        try {
+          sub_issue_stores.register('tab:molecules', { type: 'epics' });
+        } catch (err) {
+          log('register molecules store failed: %o', err);
+        }
+        if (!unsub_molecules_tab && !pending_subscriptions.has('tab:molecules')) {
+          pending_subscriptions.add('tab:molecules');
+          void subscriptions
+            .subscribeList('tab:molecules', { type: 'epics' })
+            .then((unsub) => {
+              unsub_molecules_tab = unsub;
+            })
+            .catch((err) => {
+              log('subscribe molecules failed: %o', err);
+            })
+            .finally(() => {
+              pending_subscriptions.delete('tab:molecules');
+            });
+        }
+      } else if (unsub_molecules_tab) {
+        void unsub_molecules_tab().catch(() => {});
+        unsub_molecules_tab = null;
+        void molecules_view.unload();
+        try {
+          sub_issue_stores.unregister('tab:molecules');
+        } catch (err) {
+          log('unregister molecules failed: %o', err);
+        }
+      }
     }
 
     /**
      * Manage route visibility and list subscriptions per view.
      *
-     * @param {{ selected_id: string | null, view: 'issues'|'epics'|'board', filters: any }} s
+     * @param {{ selected_id: string | null, view: 'issues'|'epics'|'board'|'formulas'|'molecules', filters: any }} s
      */
     const onRouteChange = (s) => {
-      if (issues_root && epics_root && board_root && detail_mount) {
+      if (issues_root && epics_root && board_root && formulas_root && molecules_root && detail_mount) {
         // Underlying route visibility is controlled only by selected view
         issues_root.hidden = s.view !== 'issues';
         epics_root.hidden = s.view !== 'epics';
         board_root.hidden = s.view !== 'board';
+        formulas_root.hidden = s.view !== 'formulas';
+        molecules_root.hidden = s.view !== 'molecules';
         // detail_mount visibility handled in subscription above
       }
       // Ensure subscriptions for the active tab before loading the view to
@@ -938,6 +1040,12 @@ export function bootstrap(root_element) {
       }
       if (!s.selected_id && s.view === 'board') {
         void board_view.load();
+      }
+      if (!s.selected_id && s.view === 'formulas') {
+        void formulas_view.load();
+      }
+      if (!s.selected_id && s.view === 'molecules') {
+        void molecules_view.load();
       }
       window.localStorage.setItem('beads-ui.view', s.view);
     };
