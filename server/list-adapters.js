@@ -47,6 +47,28 @@ export function mapSubscriptionToBdArgs(spec) {
       }
       return ['show', id, '--json'];
     }
+    case 'formulas': {
+      return ['formula', 'list', '--json'];
+    }
+    case 'formula-detail': {
+      const p = spec.params || {};
+      const name = String(p.name || '').trim();
+      if (name.length === 0) {
+        throw badRequest('Missing param: params.name');
+      }
+      return ['formula', 'show', name, '--json'];
+    }
+    case 'molecule-detail': {
+      const p = spec.params || {};
+      const id = String(p.id || '').trim();
+      if (id.length === 0) {
+        throw badRequest('Missing param: params.id');
+      }
+      return ['mol', 'show', id, '--json'];
+    }
+    case 'gates': {
+      return ['gate', 'list', '--all', '--json'];
+    }
     default: {
       throw badRequest(`Unknown subscription type: ${t}`);
     }
@@ -150,6 +172,68 @@ export async function fetchListForSubscription(spec, options = {}) {
       : res.stdoutJson && typeof res.stdoutJson === 'object'
         ? [res.stdoutJson]
         : [];
+
+    // Special-case: formulas output uses `name` not `id` and lacks timestamps
+    if (String(spec.type) === 'formulas') {
+      const now = new Date().toISOString();
+      raw = raw.map((it) => {
+        if (it && typeof it === 'object' && 'name' in it) {
+          return {
+            ...it,
+            id: String(it.name || ''),
+            created_at: it.created_at || now,
+            updated_at: it.updated_at || now
+          };
+        }
+        return it;
+      });
+    }
+
+    // Special-case: formula-detail returns a single object with `formula` as name
+    if (String(spec.type) === 'formula-detail') {
+      const now = new Date().toISOString();
+      raw = raw.map((it) => {
+        if (it && typeof it === 'object') {
+          return {
+            ...it,
+            id: String(it.formula || it.id || ''),
+            created_at: it.created_at || now,
+            updated_at: it.updated_at || now
+          };
+        }
+        return it;
+      });
+    }
+
+    // Special-case: molecule-detail returns {root, issues, dependencies}
+    if (String(spec.type) === 'molecule-detail') {
+      if (raw.length === 1 && raw[0] && 'root' in raw[0]) {
+        const mol = raw[0];
+        const root = mol.root || {};
+        raw = [{
+          ...mol,
+          id: String(root.id || ''),
+          created_at: root.created_at || new Date().toISOString(),
+          updated_at: root.updated_at || new Date().toISOString()
+        }];
+      }
+    }
+
+    // Special-case: gates output — ensure id and timestamps
+    if (String(spec.type) === 'gates') {
+      const now = new Date().toISOString();
+      raw = raw.map((it) => {
+        if (it && typeof it === 'object') {
+          return {
+            ...it,
+            id: String(it.id || it.issue_id || ''),
+            created_at: it.created_at || now,
+            updated_at: it.updated_at || now
+          };
+        }
+        return it;
+      });
+    }
 
     // Special-case mapping for `epics`: current bd output nests the epic under
     // an `epic` key and exposes counters at the top level. Flatten so that

@@ -1255,6 +1255,61 @@ export async function handleMessage(ws, data) {
     return;
   }
 
+  // gate-resolve: manually resolve a gate
+  if (req.type === 'gate-resolve') {
+    const { id } = /** @type {any} */ (req.payload || {});
+    if (typeof id !== 'string' || id.length === 0) {
+      ws.send(
+        JSON.stringify(
+          makeError(req, 'bad_request', 'payload requires { id: string }')
+        )
+      );
+      return;
+    }
+    const res = await runBd(['gate', 'resolve', id]);
+    if (res.code !== 0) {
+      ws.send(
+        JSON.stringify(
+          makeError(req, 'bd_error', res.stderr || 'gate resolve failed')
+        )
+      );
+      return;
+    }
+    ws.send(JSON.stringify(makeOk(req, { resolved: true, id })));
+    try {
+      triggerMutationRefreshOnce();
+    } catch {
+      // ignore
+    }
+    return;
+  }
+
+  // epic-close-eligible: close all eligible epics
+  if (req.type === 'epic-close-eligible') {
+    const res = await runBd(['epic', 'close-eligible']);
+    if (res.code !== 0) {
+      ws.send(
+        JSON.stringify(
+          makeError(
+            req,
+            'bd_error',
+            res.stderr || 'epic close-eligible failed'
+          )
+        )
+      );
+      return;
+    }
+    ws.send(
+      JSON.stringify(makeOk(req, { closed: true, output: res.stdout }))
+    );
+    try {
+      triggerMutationRefreshOnce();
+    } catch {
+      // ignore
+    }
+    return;
+  }
+
   // list-workspaces: returns all available workspaces from the registry
   if (req.type === 'list-workspaces') {
     log('list-workspaces');

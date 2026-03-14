@@ -16,7 +16,11 @@ const SUBSCRIPTION_TYPES = new Set([
   'ready-issues',
   'in-progress-issues',
   'closed-issues',
-  'issue-detail'
+  'issue-detail',
+  'formulas',
+  'formula-detail',
+  'molecule-detail',
+  'gates'
 ]);
 
 /**
@@ -72,7 +76,7 @@ export function validateSubscribeListPayload(payload) {
   }
 
   // Per-type param schemas
-  if (type === 'issue-detail') {
+  if (type === 'issue-detail' || type === 'molecule-detail') {
     const id = String(params?.id ?? '').trim();
     if (id.length === 0) {
       return {
@@ -82,6 +86,16 @@ export function validateSubscribeListPayload(payload) {
       };
     }
     params = { id };
+  } else if (type === 'formula-detail') {
+    const name = String(params?.name ?? '').trim();
+    if (name.length === 0) {
+      return {
+        ok: false,
+        code: 'bad_request',
+        message: 'params.name must be a non-empty string'
+      };
+    }
+    params = { name };
   } else if (type === 'closed-issues') {
     if (params && 'since' in params) {
       const since = params.since;
