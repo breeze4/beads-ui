@@ -5,6 +5,9 @@ app/main.bundle.js.map
 .DS_Store
 .beads/issues.jsonl
 
+# Screenshots (agent-browser debugging artifacts)
+docs/screenshots/
+
 # Dolt database files (added by bd init)
 .dolt/
 *.db
