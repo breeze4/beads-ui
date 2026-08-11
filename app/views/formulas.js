@@ -75,13 +75,9 @@ export function createFormulasView(mount_element, subscriptions, issue_stores) {
           <span class="formula-meta">
             <span class="badge badge--type">${f.type || 'workflow'}</span>
             <span class="muted">${f.steps || 0} steps</span>
-            ${f.vars
-              ? html`<span class="muted">${f.vars} vars</span>`
-              : null}
+            ${f.vars ? html`<span class="muted">${f.vars} vars</span>` : null}
           </span>
-          <span class="formula-desc text-truncate"
-            >${f.description || ''}</span
-          >
+          <span class="formula-desc text-truncate">${f.description || ''}</span>
         </div>
         ${is_open ? formulaDetail(name, detail) : null}
       </div>
@@ -120,13 +116,13 @@ export function createFormulasView(mount_element, subscriptions, issue_stores) {
                     <div class="formula-var">
                       <code>{{${k}}}</code>
                       ${vars[k].description
-                        ? html`<span class="muted"
-                            > — ${vars[k].description}</span
+                        ? html`<span class="muted">
+                            — ${vars[k].description}</span
                           >`
                         : null}
                       ${vars[k].default !== undefined
-                        ? html`<span class="muted"
-                            > (default: ${String(vars[k].default)})</span
+                        ? html`<span class="muted">
+                            (default: ${String(vars[k].default)})</span
                           >`
                         : null}
                       ${vars[k].required

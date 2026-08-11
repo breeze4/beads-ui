@@ -14,7 +14,8 @@ export function mapSubscriptionToBdArgs(spec) {
   const t = String(spec.type);
   switch (t) {
     case 'all-issues': {
-      return ['list', '--json', '--tree=false'];
+      // `--limit 0` = unlimited. Without it, `bd list` caps at its default 50.
+      return ['list', '--json', '--tree=false', '--limit', '0'];
     }
     case 'epics': {
       return ['epic', 'status', '--json'];
@@ -22,11 +23,35 @@ export function mapSubscriptionToBdArgs(spec) {
     case 'blocked-issues': {
       return ['blocked', '--json'];
     }
+    case 'status-blocked-issues': {
+      // `bd blocked` reports only dependency-blocked issues (whose own status
+      // is `open`), so issues whose stored status is `blocked` need their own
+      // query. The Board's Blocked lane is the union of both.
+      // `--limit 0` = unlimited. Without it, `bd list` caps at its default 50.
+      return [
+        'list',
+        '--json',
+        '--tree=false',
+        '--status',
+        'blocked',
+        '--limit',
+        '0'
+      ];
+    }
     case 'ready-issues': {
       return ['ready', '--limit', '1000', '--json'];
     }
     case 'in-progress-issues': {
-      return ['list', '--json', '--tree=false', '--status', 'in_progress'];
+      // `--limit 0` = unlimited. Without it, `bd list` caps at its default 50.
+      return [
+        'list',
+        '--json',
+        '--tree=false',
+        '--status',
+        'in_progress',
+        '--limit',
+        '0'
+      ];
     }
     case 'closed-issues': {
       return [
@@ -45,7 +70,7 @@ export function mapSubscriptionToBdArgs(spec) {
       if (id.length === 0) {
         throw badRequest('Missing param: params.id');
       }
-      return ['show', id, '--json'];
+      return ['show', id, '--json', '--include-dependents'];
     }
     case 'formulas': {
       return ['formula', 'list', '--json'];
@@ -132,7 +157,7 @@ export function normalizeIssueList(value) {
  * Errors do not throw; they are surfaced as a structured object.
  *
  * @param {{ type: string, params?: Record<string, string | number | boolean> }} spec
- * @param {{ cwd?: string }} [options] - Optional working directory for bd command
+ * @param {{ cwd?: string, priority?: 'interactive' | 'background' }} [options] - Optional bd command settings
  * @returns {Promise<FetchListResultSuccess | FetchListResultFailure>}
  */
 export async function fetchListForSubscription(spec, options = {}) {
@@ -148,7 +173,10 @@ export async function fetchListForSubscription(spec, options = {}) {
   }
 
   try {
-    const res = await runBdJson(args, { cwd: options.cwd });
+    const res = await runBdJson(args, {
+      cwd: options.cwd,
+      priority: options.priority
+    });
     if (!res || res.code !== 0 || !('stdoutJson' in res)) {
       log(
         'bd failed for %o (args=%o) code=%s stderr=%s',
@@ -210,12 +238,14 @@ export async function fetchListForSubscription(spec, options = {}) {
       if (raw.length === 1 && raw[0] && 'root' in raw[0]) {
         const mol = raw[0];
         const root = mol.root || {};
-        raw = [{
-          ...mol,
-          id: String(root.id || ''),
-          created_at: root.created_at || new Date().toISOString(),
-          updated_at: root.updated_at || new Date().toISOString()
-        }];
+        raw = [
+          {
+            ...mol,
+            id: String(root.id || ''),
+            created_at: root.created_at || new Date().toISOString(),
+            updated_at: root.updated_at || new Date().toISOString()
+          }
+        ];
       }
     }
 

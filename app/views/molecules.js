@@ -1,6 +1,7 @@
 import { html, render } from 'lit-html';
 import { createListSelectors } from '../data/list-selectors.js';
 import { createIssueIdRenderer } from '../utils/issue-id-renderer.js';
+import { statusLabel } from '../utils/status.js';
 
 /**
  * Molecules view: shows active molecules (poured mols and wisps) with progress
@@ -51,9 +52,10 @@ export function createMoleculesView(
   }
 
   function buildFromSnapshot() {
-    const all_epics = issue_stores && issue_stores.snapshotFor
-      ? /** @type {any[]} */ (issue_stores.snapshotFor('tab:molecules') || [])
-      : [];
+    const all_epics =
+      issue_stores && issue_stores.snapshotFor
+        ? /** @type {any[]} */ (issue_stores.snapshotFor('tab:molecules') || [])
+        : [];
     // Filter to only mol- and wisp- prefixed IDs
     return all_epics.filter((e) => {
       const id = String(e.id || '');
@@ -104,8 +106,8 @@ export function createMoleculesView(
             >${m.title || '(untitled)'}</span
           >
           <span class="mol-status">
-            <span class="badge badge--status-${m.status || 'open'}"
-              >${m.status || 'open'}</span
+            <span class="status-badge is-${m.status || 'open'}"
+              >${statusLabel(String(m.status || 'open'))}</span
             >
           </span>
           ${total > 0
@@ -164,7 +166,9 @@ export function createMoleculesView(
         // Filter to only block deps that are within this mol (not parent-child)
         const real_blockers = blocked_by.filter((b) => b !== root_id);
         const all_blockers_closed = real_blockers.every((b_id) => {
-          const blocker = issues.find((/** @type {any} */ bi) => bi.id === b_id);
+          const blocker = issues.find(
+            (/** @type {any} */ bi) => bi.id === b_id
+          );
           return blocker && blocker.status === 'closed';
         });
 
@@ -175,6 +179,10 @@ export function createMoleculesView(
           step_status = 'current';
         } else if (issue.issue_type === 'gate') {
           step_status = issue.status === 'closed' ? 'done' : 'gate';
+        } else if (issue.status === 'hooked') {
+          // Held by bd's gate/formula engine until its gate opens — not ready,
+          // regardless of blocker state.
+          step_status = 'pending';
         } else if (real_blockers.length === 0 || all_blockers_closed) {
           step_status = 'ready';
         } else {
