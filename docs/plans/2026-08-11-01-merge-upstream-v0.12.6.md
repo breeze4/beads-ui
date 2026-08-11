@@ -16,20 +16,20 @@ parallel items to the same lists.
 
 ### 1. Prepare
 
-- [ ] Confirm a clean working tree (only `.vscode/` is untracked; it stays
+- [x] Confirm a clean working tree (only `.vscode/` is untracked; it stays
       untracked).
-- [ ] Create branch `merge-upstream-v0.12.6` from `main`.
+- [x] Create branch `merge-upstream-v0.12.6` from `main`.
 
 ### 2. Merge and resolve conflicts
 
-- [ ] Run the merge of `upstream/main`. Expect conflicts only in
+- [x] Run the merge of `upstream/main`. Expect conflicts only in
       `app/protocol.js` and `app/main.js`.
-- [ ] Resolve `app/protocol.js` (1 hunk, the `MessageType` typedef): take the
+- [x] Resolve `app/protocol.js` (1 hunk, the `MessageType` typedef): take the
       union. Keep upstream's `update-type` and its new `Status` /
       `SettableStatus` typedefs, `STATUSES`, `SETTABLE_STATUSES`, and
       `isSettableStatus` exports. Keep our `gate-resolve` and
       `epic-close-eligible` message types.
-- [ ] Resolve `app/main.js` (4 hunks, all unions):
+- [x] Resolve `app/main.js` (4 hunks, all unions):
   - Workspace-change teardown: keep our `unsub_formulas_tab` and
     `unsub_molecules_tab` blocks and upstream's `unsub_board_status_blocked`
     block.
@@ -44,42 +44,47 @@ parallel items to the same lists.
 
 textually, the semantics need eyes)
 
-- [ ] `server/ws.js`: confirm our `gate-resolve` and `epic-close-eligible`
+- [x] `server/ws.js`: confirm our `gate-resolve` and `epic-close-eligible`
       handlers survived and that gate mutations still trigger
       `triggerMutationRefreshOnce`, which now also clears upstream's new
       issue-detail and comments caches. Stale-cache bugs after a gate resolve
       are the failure mode to check for.
-- [ ] `server/list-adapters.js`: our four spec types (`formulas`,
+- [x] `server/list-adapters.js`: our four spec types (`formulas`,
       `formula-detail`, `molecule-detail`, `gates`) sit beside upstream's
       `--limit 0` and `priority` plumbing. Decision: our new spec types keep the
       default (background) priority in this merge — upstream reserves
       `interactive` for issue-detail reads and the merge should not widen that
       policy.
-- [ ] Statuses: upstream adds `pinned` and `hooked` (owned by bd's gate/formula
+- [x] Statuses: upstream adds `pinned` and `hooked` (owned by bd's gate/formula
       engine — directly relevant to our molecules view). Verify the molecules
       step-status mapping does something sane for issues in those statuses and
       that status badges render (upstream added badge CSS for all statuses; our
       styles.css additions auto-merged next to it).
-- [ ] `app/views/epics.js`: our closeable-badge rendering merged next to
+- [x] `app/views/epics.js`: our closeable-badge rendering merged next to
       upstream's epic changes — eyeball the merged file.
-- [ ] `app/views/list.js`: upstream made the Type column editable and added
+- [x] `app/views/list.js`: upstream made the Type column editable and added
       inline edits; our auto-width ID column change sits nearby — eyeball the
       merged file.
 
 ### 4. Validate
 
-- [ ] `npm run all` (eslint, tsc, vitest, prettier check). Expect possible
+- [x] `npm run all` (eslint, tsc, vitest, prettier check). Expect possible
       fallout in upstream's new test files that enumerate stores or message
       types; fix forward.
-- [ ] Manual smoke test via `npm start`: Issues, Epics (closeable badge), Board
+- [x] Manual smoke test via `npm start`: Issues, Epics (closeable badge), Board
       (including the new status-blocked lane), Formulas, Molecules, gate-resolve
       action, and a workspace switch (exercises the hand-merged teardown code).
-- [ ] Confirm `package.json` is at 0.12.6 and CHANGES.md carries the upstream
+      Note: the `bd` CLI is not installed on this machine, so the smoke test
+      covered the merged frontend wiring (all five views route and render their
+      empty states, zero console errors) but not data-backed flows such as
+      gate-resolve or the closeable badge. Exercise those on a machine with
+      `bd` on the PATH.
+- [x] Confirm `package.json` is at 0.12.6 and CHANGES.md carries the upstream
       entries.
 
 ### 5. Land it
 
-- [ ] Commit the merge on the branch, merge to `main`, push to `origin`.
+- [x] Commit the merge on the branch, merge to `main`, push to `origin`.
 
 ## Done when
 
